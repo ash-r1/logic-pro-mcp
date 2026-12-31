@@ -31,9 +31,13 @@ Each command's accepted parameters and the registry's policy words for it. "Clos
 | `quantize` | `grid`: string (1/1, 1/2, 1/4, 1/8, 1/16, 1/32, 1/64, 1/4T, 1/8T, 1/16T), `value`: string (1/1, 1/2, 1/4, 1/8, 1/16, 1/32, 1/64, 1/4T, 1/8T, 1/16T) | `value` or `grid` | closed | mutating | none | none | none | never_automatic | default_install |
 | `read_chords` | none | none | closed | mutating | none | none | readback_required | never_automatic | default_install |
 | `redo` | none | none | closed | mutating | none | none | none | never_automatic | default_install |
+| `release_focus` | none | none | closed | mutating | none | none | readback_required | never_automatic | default_install |
 | `rename_region` | `current_name`: string, `name`: string, `replace_existing`: boolean, `start_bar`: integer, `track`: integer | `track`; `start_bar`; `current_name`; `name` | closed | mutating | none | none | readback_required | never_automatic | default_install |
 | `select_all` | none | none | closed | mutating | none | none | none | never_automatic | default_install |
+| `select_region` | `name`: string, `start_bar`: integer, `start_position`: string, `track`: integer | `track`; `start_bar` or `start_position` or `name` | closed | mutating | none | none | readback_required | never_automatic | default_install |
+| `set_region_mute` | `muted`: boolean, `regions`: array, `track`: integer | `track`; `regions`; `muted` | closed | mutating | none | none | readback_required | never_automatic | default_install |
 | `split` | none | none | closed | mutating | none | none | none | never_automatic | default_install |
+| `split_at` | `positions`: array, `track`: integer | `track`; `positions` | closed | mutating | none | none | readback_required | never_automatic | default_install |
 | `toggle_step_input` | none | none | closed | mutating | none | none | none | never_automatic | default_install |
 | `undo` | none | none | closed | mutating | none | none | none | never_automatic | default_install |
 | `write_chord` | `bar`: integer, `bass`: string, `beat`: integer, `extensions`: array, `quality`: string (major, minor, sus2, sus4, 5, augmented, diminished), `replace_existing`: boolean, `root`: string | `bar`; `root`; `quality` | closed | mutating | none | none | readback_required | never_automatic | default_install |
@@ -133,7 +137,7 @@ Each command's accepted parameters and the registry's policy words for it. "Clos
 | `export_plan` | `artifact`, `artifacts`, `bit_depth`, `collision_policy`, `kind`, `naming_policy`, `outputRoot`, `output_root`, `path`, `project`, `projects`, `range`, `sample_rate` | `projects` or `project` or `path`; `output_root` or `outputRoot` | closed | read_only | none | none | none | never_automatic | default_install |
 | `export_resume` | `artifact`, `artifacts`, `bit_depth`, `collision_policy`, `confirmed`: boolean, `kind`, `naming_policy`, `outputRoot`, `output_root`, `path`, `project`, `projects`, `range`, `sample_rate` | `projects` or `project` or `path`; `output_root` or `outputRoot` | closed | mutating | l2 | none | readback_required | never_automatic | default_install |
 | `export_run` | `artifact`, `artifacts`, `bit_depth`, `collision_policy`, `confirmed`: boolean, `kind`, `naming_policy`, `outputRoot`, `output_root`, `path`, `project`, `projects`, `range`, `sample_rate` | `projects` or `project` or `path`; `output_root` or `outputRoot` | closed | mutating | l2 | none | readback_required | never_automatic | default_install |
-| `get_regions` | none | none | closed | read_only | none | none | none | never_automatic | default_install |
+| `get_regions` | `scope`: string (visible, project) | none | closed | read_only | none | none | none | never_automatic | default_install |
 | `inspect_session` | `allow_ui_navigation`: boolean, `domains`, `project_ref`, `scope`, `snapshot_id` | none | closed | read_only | none | none | none | never_automatic | default_install |
 | `is_running` | none | none | closed | read_only | none | none | none | never_automatic | default_install |
 | `launch` | none | none | closed | mutating | l1 | none | readback_required | never_automatic | default_install |
@@ -204,7 +208,7 @@ Each command's accepted parameters and the registry's policy words for it. "Clos
 |---|---|---|---|---|---|---|---|---|---|
 | `fast_forward` | none | none | closed | mutating | none | none | none | never_automatic | default_install |
 | `fast_forward_continuous` | none | none | closed | mutating | none | none | none | never_automatic | default_install |
-| `goto_position` | `bar`: integer, `position` | `bar` or `position` | closed | mutating | none | none | readback_required | never_automatic | default_install |
+| `goto_position` | `bar`: integer, `position`, `read_all_digits`: boolean | `bar` or `position` | closed | mutating | none | none | readback_required | never_automatic | default_install |
 | `pause` | none | none | closed | mutating | none | none | readback_required | never_automatic | default_install |
 | `play` | none | none | closed | mutating | none | none | readback_required | never_automatic | default_install |
 | `record` | none | none | closed | mutating | none | none | readback_required | never_automatic | default_install |

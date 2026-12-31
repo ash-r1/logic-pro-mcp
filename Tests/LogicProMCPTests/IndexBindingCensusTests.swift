@@ -155,7 +155,9 @@ struct IndexBindingCensusTests {
         //                              (track, start_bar) is currently named `current_name`.
         //   • edit.create_region (#1588) → refused unless the track at that index is called
         //                              `track_name`, and it adds an empty region only.
-        #expect(hazards == [.editRenameRegion, .editCreateRegion])
+        //   • edit.select_region, set_region_mute, split_at → refused unless what they name on that
+        //                              track is exactly one region; read back after the write.
+        #expect(hazards == [.editRenameRegion, .editCreateRegion, .editSelectRegion, .editSetRegionMute, .editSplitAt])
 
         // The distinguishing property is real, not incidental: none of these can
         // accept the escape hatch their would-be corroboration refusal names.

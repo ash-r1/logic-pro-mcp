@@ -9,7 +9,7 @@ An operation with a row in the recipe table that the gate cannot read itself is 
 `Scripts/livekit/recipe_runner.py`, which the same qualification runs on the same binary.
 Nothing listed here is reported as qualified.
 
-Listed operations: 123
+Listed operations: 127
 
 ## By reason
 
@@ -21,7 +21,7 @@ Listed operations: 123
 | `readback_not_compared` | 21 |
 | `readback_not_independent` | 1 |
 | `semantic_validator_unavailable` | 12 |
-| `unknown_param_probe_only` | 82 |
+| `unknown_param_probe_only` | 86 |
 | `unsupported_by_contract` | 1 |
 
 ## Operations
@@ -73,7 +73,11 @@ Listed operations: 123
 | `edit.normalize` | `unknown_param_probe_only` | only the unknown-parameter zero-write probe ran; strict-param validation rejects it before the handler is looked up, so the handler never ran; needs a selected audio region and an installed key binding (recipe, DESIGN 6a) |
 | `edit.quantize` | `unknown_param_probe_only` | only the unknown-parameter zero-write probe ran; strict-param validation rejects it before the handler is looked up, so the handler never ran; needs a selected MIDI region with off-grid notes; Event List positions are the readback (recipe, DESIGN 6a) |
 | `edit.read_chords` | `unknown_param_probe_only` | only the unknown-parameter zero-write probe ran; strict-param validation rejects it before the handler is looked up, so the handler never ran; needs a fixture with chords on the Chord Track and an independent readback (#1588) |
+| `edit.release_focus` | `unknown_param_probe_only` | only the unknown-parameter zero-write probe ran; strict-param validation rejects it before the handler is looked up, so the handler never ran; needs a recipe that leaves an unchanged name field focused |
 | `edit.select_all` | `unknown_param_probe_only` | only the unknown-parameter zero-write probe ran; strict-param validation rejects it before the handler is looked up, so the handler never ran; needs a known region census and a host count of selected regions (recipe, DESIGN 6a) |
+| `edit.select_region` | `unknown_param_probe_only` | only the unknown-parameter zero-write probe ran; strict-param validation rejects it before the handler is looked up, so the handler never ran; needs a recipe on fixture regions that reads the selection independently |
+| `edit.set_region_mute` | `unknown_param_probe_only` | only the unknown-parameter zero-write probe ran; strict-param validation rejects it before the handler is looked up, so the handler never ran; needs a recipe that mutes a fixture region and unmutes it |
+| `edit.split_at` | `unknown_param_probe_only` | only the unknown-parameter zero-write probe ran; strict-param validation rejects it before the handler is looked up, so the handler never ran; needs a recipe that cuts a fixture region and undoes the cuts |
 | `edit.toggle_step_input` | `unknown_param_probe_only` | only the unknown-parameter zero-write probe ran; strict-param validation rejects it before the handler is looked up, so the handler never ran; opens the Step Input window, so it needs the leftover-window invariant and a closed-window precondition (recipe, DESIGN 6a) |
 | `edit.undo` | `unknown_param_probe_only` | only the unknown-parameter zero-write probe ran in the gate; its proof is the row of the recipe table, which has not passed on this list's build |
 | `edit.write_chord` | `unknown_param_probe_only` | only the unknown-parameter zero-write probe ran; strict-param validation rejects it before the handler is looked up, so the handler never ran; needs a fixture chord write + delete recipe with independent Chord Track readback (#1588) |

@@ -13,6 +13,7 @@ final class FakeKeyCommandTIS: @unchecked Sendable {
     private var _log: [String] = []
     var asciiCapable: Set<String> = [abc, "com.apple.keylayout.US"]
     var offeredLayout: String? = abc
+    var offeredSource: String?
     var selectable: Set<String> = [korean, abc]
     /// Runs on every wait the helper makes, so a test can change the world between the switch and
     /// the post.
@@ -40,6 +41,7 @@ final class FakeKeyCommandTIS: @unchecked Sendable {
                 }
             },
             asciiCapableLayoutID: { [self] in offeredLayout },
+            asciiCapableSourceID: { [self] in offeredSource },
             selectInputSource: { [self] id in
                 lock.withLock {
                     _log.append("select:\(id)")
@@ -79,6 +81,45 @@ struct KeyCommandInputSourceTests {
         #expect(originalID == TIS.korean)
         #expect(layoutID == TIS.abc)
         #expect(restore.restored)
+    }
+
+    static let kana = "com.apple.inputmethod.Kotoeri.RomajiTyping.Japanese"
+    static let roman = "com.apple.inputmethod.Kotoeri.RomajiTyping.Roman"
+
+    private func kotoeriAlone() -> TIS {
+        let tis = TIS(current: Self.kana)
+        tis.asciiCapable = [Self.roman]
+        tis.selectable = [Self.kana, Self.roman]
+        tis.offeredSource = Self.roman
+        return tis
+    }
+
+    @Test("with no layout enabled, the key goes out under the input method's Roman mode")
+    func usesTheRomanModeWithoutAnEnabledLayout() {
+        let tis = kotoeriAlone()
+        var sourceAtPost: String?
+        _ = tis.inputSource().withKeyCommandLayout(keyCode: 46, flags: .maskControl, includeControlChords: true) {
+            sourceAtPost = tis.current
+        }
+        #expect(sourceAtPost == Self.roman)
+        #expect(tis.current == Self.kana)
+        #expect(tis.selects == ["select:\(Self.roman)", "select:\(Self.kana)"])
+    }
+
+    @Test("the Roman mode is not used when an enabled layout types the letter, or when its layout does not")
+    func theRomanModeComesLast() {
+        let withABC = kotoeriAlone()
+        withABC.asciiCapable.insert(TIS.abc)
+        withABC.selectable.insert(TIS.abc)
+        _ = withABC.inputSource().withKeyCommandLayout(keyCode: 46, flags: []) {}
+        #expect(withABC.selects.first == "select:\(TIS.abc)")
+
+        let unread = kotoeriAlone()
+        unread.offeredLayout = "org.example.unread"
+        var posted = false
+        _ = unread.inputSource().withKeyCommandLayout(keyCode: 46, flags: []) { posted = true }
+        #expect(!posted)
+        #expect(unread.selects.isEmpty)
     }
 
     @Test("a body that throws still selects the user's source back, then rethrows")

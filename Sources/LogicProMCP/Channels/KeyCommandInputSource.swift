@@ -20,6 +20,7 @@ struct KeyCommandInputSource: Sendable {
 
     let currentInputSource: @Sendable () -> Reading?
     let asciiCapableLayoutID: @Sendable () -> String?
+    let asciiCapableSourceID: @Sendable () -> String?
     let selectInputSource: @Sendable (String) -> Bool
     let layoutLetter: @Sendable (String, CGKeyCode) -> String?
     let layoutIsEnabled: @Sendable (String) -> Bool
@@ -32,6 +33,7 @@ struct KeyCommandInputSource: Sendable {
     init(
         currentInputSource: @escaping @Sendable () -> Reading?,
         asciiCapableLayoutID: @escaping @Sendable () -> String?,
+        asciiCapableSourceID: @escaping @Sendable () -> String? = { nil },
         selectInputSource: @escaping @Sendable (String) -> Bool,
         layoutLetter: @escaping @Sendable (String, CGKeyCode) -> String?,
         layoutIsEnabled: @escaping @Sendable (String) -> Bool,
@@ -42,6 +44,7 @@ struct KeyCommandInputSource: Sendable {
         self.layoutKeys = layoutKeys
         self.currentInputSource = currentInputSource
         self.asciiCapableLayoutID = asciiCapableLayoutID
+        self.asciiCapableSourceID = asciiCapableSourceID
         self.selectInputSource = selectInputSource
         self.layoutLetter = layoutLetter
         self.layoutIsEnabled = layoutIsEnabled
@@ -53,6 +56,7 @@ struct KeyCommandInputSource: Sendable {
         self.init(
             currentInputSource: runtime.currentInputSource,
             asciiCapableLayoutID: runtime.asciiCapableLayoutID,
+            asciiCapableSourceID: runtime.asciiCapableSourceID,
             selectInputSource: runtime.selectInputSource,
             layoutLetter: runtime.layoutLetter,
             layoutIsEnabled: runtime.layoutIsEnabled,
@@ -216,6 +220,10 @@ struct KeyCommandInputSource: Sendable {
     /// read from its key map before anything is selected; when TIS's does not, ABC or U.S. is
     /// tried, and when none does, nothing is selected or posted. A candidate must also be
     /// enabled, since only an enabled source can be selected.
+    ///
+    /// A Mac can have an input method enabled and no layout at all (2026-12-30: Kotoeri alone, whose
+    /// Roman mode types through ABC while ABC itself is not enabled). Then the ASCII-capable source TIS
+    /// offers is selected. It has no key map of its own, so the letter is read from the layout TIS offers.
     func switchToASCIICapableLayout(from source: Reading, keyCode: CGKeyCode) -> Switch {
         guard let originalID = source.id else {
             return .refused(failure: "source_id_unreadable", restore: nil)
@@ -224,10 +232,13 @@ struct KeyCommandInputSource: Sendable {
             return .refused(failure: "no_ascii_capable_layout", restore: nil)
         }
         let candidates = [offered] + CGEventChannel.usLetterLayoutIDs.filter { $0 != offered }
-        guard let letter = CGEventChannel.Shortcut.usLetters[keyCode],
-              let layoutID = candidates.first(where: {
-                  layoutIsEnabled($0) && layoutLetter($0, keyCode) == letter
-              }) else {
+        guard let letter = CGEventChannel.Shortcut.usLetters[keyCode] else {
+            return .refused(failure: "layout_types_another_letter", restore: nil)
+        }
+        let layout = candidates.first { layoutIsEnabled($0) && layoutLetter($0, keyCode) == letter }
+        let mode = layout == nil && layoutLetter(offered, keyCode) == letter
+            ? asciiCapableSourceID().flatMap { $0 != originalID && layoutIsEnabled($0) ? $0 : nil } : nil
+        guard let layoutID = layout ?? mode else {
             return .refused(failure: "layout_types_another_letter", restore: nil)
         }
         let selected = selectInputSource(layoutID)

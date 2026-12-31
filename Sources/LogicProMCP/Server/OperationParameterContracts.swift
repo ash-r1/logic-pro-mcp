@@ -202,6 +202,7 @@ extension OperationRegistry {
                 "bar": index(9),
                 "position": .unconstrained("read as text with 1.1.1.1 as the default, so an object or array goes to bar 1",
                                            sample: .string("9.1.1.1")),
+                "read_all_digits": .enforced(.boolean, .bool(true)),
             ], required: [["bar", "position"]]),
             "transport.set_cycle_range": .init(params: ["start": index(1), "end": index(4)], required: [["start"], ["end"]]),
 
@@ -361,6 +362,22 @@ extension OperationRegistry {
                 "track": .enforced(.integer, .int(0)), "track_name": .enforced(.string, .string("Lyrics")),
                 "start_bar": .enforced(.integer, .int(5)), "name": .enforced(.string, .string("First line")),
             ], required: [["track"], ["track_name"], ["start_bar"]]),
+            "edit.select_region": .init(params: [
+                "track": .enforced(.integer, .int(0)), "start_bar": .enforced(.integer, .int(5)),
+                "start_position": .enforced(.string, .string("5.1.1.1")), "name": .enforced(.string, .string("Verse")),
+            ], required: [["track"], ["start_bar", "start_position", "name"]]),
+            "edit.set_region_mute": .init(params: [
+                "track": .enforced(.integer, .int(0)),
+                "regions": .enforced(.array, .array([.object(["start_bar": .int(5)])])),
+                "muted": .enforced(.boolean, .bool(true)),
+            ], required: [["track"], ["regions"], ["muted"]]),
+            "edit.split_at": .init(params: [
+                "track": .enforced(.integer, .int(0)),
+                "positions": .enforced(.array, .array([.string("5.1.1.1")])),
+            ], required: [["track"], ["positions"]]),
+            "project.get_regions": .init(params: [
+                "scope": .enforced(.string, .string("visible"), allowed: AccessibilityChannel.RegionScope.allCases.map(\.rawValue)),
+            ], required: []),
             "edit.write_chord": .init(params: [
                 "bar": .enforced(.integer, .int(5)), "beat": .enforced(.integer, .int(3)),
                 "root": .enforced(.string, .string("D")),

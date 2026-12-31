@@ -8,7 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
-- No caller-facing changes have landed after the v3.24.0 source candidate.
+- `logic_edit` names regions: `select_region` selects one, `set_region_mute` mutes or unmutes several, and `split_at` cuts a track at a list of positions, all checked before the first cut. `split` selects the region behind the cut and lists the parts. `release_focus` takes the focus out of a text field that holds nothing pending.
+- `get_regions` adds `start` and `end` to the tick and `muted`. With `scope: "project"` it lists the regions scrolled out of view too, without zooming.
+- `goto_position` with `read_all_digits: true` reads the playhead to the tick, on a control bar that shows only bar and beat as well.
+- Key commands on a letter key work on a Mac with only a Japanese input method enabled and no ABC layout: they go out under the method's Roman mode. They were refused before.
 
 ---
 
@@ -146,7 +149,7 @@ Not verified: Logic Pro 12.x and earlier; control of Logic Pro in Apple Creator 
 ### For contributors
 
 - Old tickets, requirement documents and design records are gone from `docs/`. The [roadmap](docs/roadmap/README.md) says what comes next and in which order; the body of each issue says how it is built and accepted.
-- Qualification checks are stricter. Each claimed operation needs its own positive result, a verified write and restore, and the same binary and fixture in all ten languages (#1586, #284, #816).
+- Qualification checks are stricter. Each claimed operation needs its own positive result, a verified write and restore, and the same binary and fixture in all ten languages (#1586, #284, #816). The release notes name the changed commands that this check does not cover yet.
 - Release verification rejects unsigned qualification evidence from 3.24 on (#816).
 - New live probes cover #1999, #2000, #2001, #1588, #1723, #884, #1906, #302, #305, #1921 and the song-rebuild scripts. They are not part of the server.
 - Raum and menu-cancel test controls are left out of release builds.

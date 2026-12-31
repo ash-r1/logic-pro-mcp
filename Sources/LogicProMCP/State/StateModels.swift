@@ -706,6 +706,11 @@ struct RegionInfo: Sendable, Codable {
     var endBar: Int
     var kind: String  // "midi" | "audio" | "drummer" | "unknown"
     var rawHelp: String?  // raw AXHelp text — preserved for debugging parser misses
+    /// Start and end as bar.beat.division.tick, when Logic's help text reads that far.
+    var start: String? = nil
+    var end: String? = nil
+    /// Logic's own words after the name. Muting the TRACK adds them to its regions too.
+    var muted: Bool? = nil
 }
 
 struct RegionInventoryPayload: Codable, Sendable {

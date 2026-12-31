@@ -360,7 +360,9 @@ def public_name(route):
     return {"library.list": "tracks.list_library", "library.resolve_path": "tracks.resolve_path",
             "plugin.scan_presets": "tracks.scan_plugin_presets",
             "region.rename": "edit.rename_region", "region.create": "edit.create_region",
-            "region.move_to_playhead": "edit.move_to_playhead", "nav.set_zoom_level": "navigate.set_zoom",
+            "region.move_to_playhead": "edit.move_to_playhead", "region.select": "edit.select_region",
+            "region.set_mute": "edit.set_region_mute", "region.split_at": "edit.split_at",
+            "transport.read_full_position": "transport.goto_position", "nav.set_zoom_level": "navigate.set_zoom",
             "chord.write": "edit.write_chord", "chord.read": "edit.read_chords",
             "plugin.remove": "mixer.remove_plugin", "plugin.insert": "mixer.insert_plugin"}.get(
                 route, family + "." + action)
@@ -985,6 +987,7 @@ def observer(route):
             "set_tempo": "tempo display equals requested BPM, check tempo events separately",
             "get_tempo": "readable numeric tempo",
             "get_state": "readable Play and Record AXValues",
+            "read_full_position": "readable playhead bar, beat, division and tick",
             "goto_position": "playhead bar, beat, division and tick equal requested position",
             "set_cycle_range": "left and right locators equal requested range",
             "capture_recording": "new recorded region on target track",
@@ -1008,8 +1011,10 @@ def observer(route):
     if family == "nav":
         return {"open_marker_list": "Marker List table present", "release_marker_list": "owned list closed",
                 "get_markers": "ordered marker table rows with readable positions"}[action]
+    if route == "edit.release_focus":
+        return "Tracks area holds the keyboard focus"
     if family == "region":
-        return "requested row alone AXSelected" if action == "select_last" else "region names, positions and lengths"
+        return "requested row alone AXSelected" if action in ("select_last", "select") else "region names, positions and lengths"
     if route == "plugin.scan_presets":
         return "settings menu lists the requested plug-in’s presets"
     if family == "plugin":

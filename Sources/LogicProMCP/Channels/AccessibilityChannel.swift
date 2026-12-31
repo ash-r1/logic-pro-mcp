@@ -2505,12 +2505,23 @@ actor AccessibilityChannel: Channel, GotoPlaybackObserver {
     }
 
     private func regionEdit(_ command: RegionEditCommand) async -> ChannelResult {
+        await Self.runRegionEdit(command, runtime: runtime.logicRuntime, processRuntime: regionProcessRuntime)
+    }
+
+    private var regionProcessRuntime: ProcessUtils.Runtime {
         let live = ProcessUtils.Runtime.production
-        return await Self.runRegionEdit(
-            command, runtime: runtime.logicRuntime,
-            processRuntime: .init(logicProPID: live.logicProPID, fallbackLogicProPID: live.fallbackLogicProPID,
-                                  logicProRunning: live.logicProRunning, activateLogicPro: runtime.activateLogicPro,
-                                  logicIsFrontmost: { ProcessUtils.logicIsTheFocusedApplication() }, logicProBundleURL: live.logicProBundleURL))
+        return .init(logicProPID: live.logicProPID, fallbackLogicProPID: live.fallbackLogicProPID,
+                     logicProRunning: live.logicProRunning, activateLogicPro: runtime.activateLogicPro,
+                     logicIsFrontmost: { ProcessUtils.logicIsTheFocusedApplication() }, logicProBundleURL: live.logicProBundleURL)
+    }
+
+    private static func regionSelectors(_ params: [String: String]) -> [RegionSelector]? {
+        params["regions"].flatMap { try? JSONDecoder().decode([RegionSelector].self, from: Data($0.utf8)) }
+    }
+
+    private static func badRegionRequest(_ operation: String) -> ChannelResult {
+        .error(HonestContract.encodeStateC(error: .invalidParams, hint: "\(operation) was called without its parameters",
+                                           extras: ["operation": operation, "write_attempted": false]))
     }
 
     nonisolated func execute(operation: String, params: [String: String]) async -> ChannelResult {
@@ -2962,6 +2973,8 @@ actor AccessibilityChannel: Channel, GotoPlaybackObserver {
     private func executeBound(operation: String, params: [String: String]) async -> ChannelResult {
         switch operation {
         // MARK: - Transport reads
+        case "transport.read_full_position":
+            return await AccessibilityChannel.readFullPosition(runtime: runtime.logicRuntime)
         case "transport.get_state":
             return runtime.transportState()
         case "transport.get_tempo":
@@ -3407,13 +3420,29 @@ actor AccessibilityChannel: Channel, GotoPlaybackObserver {
 
         // MARK: - Regions
         case "region.get_regions":
-            return AccessibilityChannel.defaultGetRegions(runtime: runtime.logicRuntime)
+            return AccessibilityChannel.defaultGetRegions(
+                scope: params["scope"].flatMap(RegionScope.init) ?? .visible, runtime: runtime.logicRuntime)
         case "region.move_to_playhead":
             return await AccessibilityChannel.defaultMoveSelectedRegionToPlayhead(runtime: runtime.logicRuntime)
         case "region.select_last":
             return await AccessibilityChannel.defaultSelectLastRegion(runtime: runtime.logicRuntime)
         case "region.create":
             return await AccessibilityChannel.defaultCreateRegion(params: params, runtime: runtime.logicRuntime)
+        case "region.select":
+            guard let track = params["track"].flatMap(Int.init), let region = Self.regionSelectors(params)?.first else { return Self.badRegionRequest(operation) }
+            return await AccessibilityChannel.defaultSelectRegion(track: track, region: region, runtime: runtime.logicRuntime)
+        case "region.set_mute":
+            guard let track = params["track"].flatMap(Int.init), let regions = Self.regionSelectors(params), !regions.isEmpty,
+                  let muted = params["muted"].flatMap(Bool.init) else { return Self.badRegionRequest(operation) }
+            return await AccessibilityChannel.defaultSetRegionMute(
+                track: track, selectors: regions, muted: muted, runtime: runtime.logicRuntime, processRuntime: regionProcessRuntime)
+        case "region.split_at":
+            let positions = (params["positions"] ?? "").split(separator: ",").map { RegionPosition(String($0)) }
+            guard let track = params["track"].flatMap(Int.init), !positions.isEmpty, !positions.contains(nil) else { return Self.badRegionRequest(operation) }
+            return await AccessibilityChannel.defaultSplitAt(
+                track: track, positions: positions.compactMap { $0 }, runtime: runtime.logicRuntime, processRuntime: regionProcessRuntime)
+        case "edit.release_focus":
+            return AccessibilityChannel.defaultReleaseFocus(runtime: runtime.logicRuntime)
         case "region.rename":
             return await AccessibilityChannel.defaultRenameRegion(params: params, runtime: runtime.logicRuntime)
         case "chord.write":

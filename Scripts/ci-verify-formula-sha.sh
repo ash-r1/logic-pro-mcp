@@ -79,7 +79,10 @@ else
   # status. Without it the only way to test a 403 is to have one.
   GH="${LPM_GH_BIN:-gh}"
   command -v "$GH" >/dev/null 2>&1 || { echo "gh is not available, so the Formula's hash could not be checked"; exit 1; }
-  SLUG="${GITHUB_REPOSITORY:-MongLong0214/logic-pro-mcp}"
+  # The Formula's own url names the repository that published the archive. In a fork that is not the
+  # repository the workflow runs in, and the fork has no such release.
+  SLUG=$(sed -nE 's#^[[:space:]]*url[[:space:]]+"https://github\.com/([^/"]+/[^/"]+)/releases/.*#\1#p' "$FORMULA" | sed -n 1p)
+  SLUG="${SLUG:-${GITHUB_REPOSITORY:-MongLong0214/logic-pro-mcp}}"
   RETRY_DELAY="${LPM_FORMULA_RETRY_DELAY:-2}"
 
   TMP=$(mktemp -d)
@@ -138,7 +141,9 @@ except (KeyError, IndexError, TypeError, ValueError):
   STATE=$(release_state) || { echo "Formula release metadata could not be read"; exit 1; }
   [ "$STATE" = "published $VERSION" ] || { echo "Formula v$VERSION does not name a published stable release"; exit 1; }
 
-  if [ "$VERSION" != "$SOURCE_VERSION" ]; then
+  # A fork does not publish the releases, so a newer one there is no reason to stop its CI. The named
+  # release and its hash are still checked.
+  if [ "$VERSION" != "$SOURCE_VERSION" ] && [ "${GITHUB_REPOSITORY:-$SLUG}" = "$SLUG" ]; then
     NEWEST=$(printf '%s\n%s\n' "$VERSION" "$SOURCE_VERSION" | sort -V | tail -1)
     [ "$NEWEST" = "$SOURCE_VERSION" ] || { echo "Formula v$VERSION is newer than source v$SOURCE_VERSION"; exit 1; }
     lookup latest
@@ -165,7 +170,7 @@ except (KeyError, IndexError, TypeError, ValueError):
     esac
   fi
 
-  if ! "$GH" release download "v$VERSION" -p 'SHA256SUMS.txt' -O "$TMP/sums.txt" --clobber >/dev/null 2>&1; then
+  if ! "$GH" release download "v$VERSION" -R "$SLUG" -p 'SHA256SUMS.txt' -O "$TMP/sums.txt" --clobber >/dev/null 2>&1; then
     echo "v$VERSION exists but its SHA256SUMS.txt could not be downloaded, so the Formula's hash"
     echo "could not be checked. That is a failure rather than a pass: the release is there and the"
     echo "check could not be made."

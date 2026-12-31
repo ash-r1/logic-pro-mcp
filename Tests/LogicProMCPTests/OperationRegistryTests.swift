@@ -720,6 +720,10 @@ struct OperationRegistryTests {
         ("edit.move_to_playhead", "move_to_playhead", .defaultInstall, .readbackRequired),
         ("edit.rename_region", "rename_region", .defaultInstall, .readbackRequired),
         ("edit.create_region", "create_region", .defaultInstall, .readbackRequired),
+        ("edit.select_region", "select_region", .defaultInstall, .readbackRequired),
+        ("edit.set_region_mute", "set_region_mute", .defaultInstall, .readbackRequired),
+        ("edit.split_at", "split_at", .defaultInstall, .readbackRequired),
+        ("edit.release_focus", "release_focus", .defaultInstall, .readbackRequired),
         ("edit.write_chord", "write_chord", .defaultInstall, .readbackRequired),
         ("edit.read_chords", "read_chords", .defaultInstall, .readbackRequired),
     ]
@@ -759,11 +763,14 @@ struct OperationRegistryTests {
             #expect(spec.target == .none)
             #expect(spec.verification == entry.verification)
             #expect(spec.retry == .neverAutomatic)
-            #expect(spec.deadline == .short)
+            #expect(spec.deadline == (entry.command == "split_at" ? .long : .short))
             #expect(spec.availability == entry.availability)
             #expect(spec.capability.rawValue == entry.id)
         }
     }
+
+    /// `split_at` makes up to 40 verified cuts in one request.
+    private static func editDeadlineSeconds(_ command: String) -> Double { command == "split_at" ? 300 : 25 }
 
     @Test("derived edit mutations and deadlines match server decisions")
     func editLegacyParity() throws {
@@ -771,9 +778,9 @@ struct OperationRegistryTests {
         let commands = Set(Self.editCommands.map(\.command))
         #expect(OperationRegistry.mutatingCommands(tool: tool) == commands)
         for command in commands {
-            #expect(OperationRegistry.deadlineSeconds(tool: tool.rawValue, command: command) == 25)
+            #expect(OperationRegistry.deadlineSeconds(tool: tool.rawValue, command: command) == Self.editDeadlineSeconds(command))
             #expect(LogicProServer.isMutatingCommand(tool: tool.rawValue, command: command))
-            #expect(LogicProServer.commandDeadlineSeconds(tool: tool.rawValue, command: command) == 25)
+            #expect(LogicProServer.commandDeadlineSeconds(tool: tool.rawValue, command: command) == Self.editDeadlineSeconds(command))
         }
     }
 
@@ -781,7 +788,7 @@ struct OperationRegistryTests {
     func editFlagGateAndFallbacks() {
         for entry in Self.editCommands {
             #expect(LogicProServer.isMutatingCommand(tool: "logic_edit", command: entry.command))
-            #expect(LogicProServer.commandDeadlineSeconds(tool: "logic_edit", command: entry.command) == 25)
+            #expect(LogicProServer.commandDeadlineSeconds(tool: "logic_edit", command: entry.command) == Self.editDeadlineSeconds(entry.command))
         }
         #expect(!LogicProServer.isMutatingCommand(tool: "logic_edit", command: "play"))
         #expect(LogicProServer.commandDeadlineSeconds(tool: "logic_edit", command: "play") == 25)

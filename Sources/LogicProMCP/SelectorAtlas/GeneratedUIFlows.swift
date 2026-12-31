@@ -503,6 +503,21 @@ extension UIFlow {
         "region.create": [
             "Accessibility"
         ],
+        "region.select": [
+            "Accessibility"
+        ],
+        "region.set_mute": [
+            "Accessibility"
+        ],
+        "region.split_at": [
+            "Accessibility"
+        ],
+        "edit.release_focus": [
+            "Accessibility"
+        ],
+        "transport.read_full_position": [
+            "Accessibility"
+        ],
         "chord.write": [
             "Accessibility"
         ],

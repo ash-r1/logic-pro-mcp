@@ -997,10 +997,9 @@ private func nudgeResponsiveLogicRuntime(
         ("mixer.set_output", "Unsupported AX operation"),
         ("mixer.toggle_eq", "Unsupported AX operation"),
         ("mixer.reset_strip", "Unsupported AX operation"),
-        // #575: the five unimplemented region operations lost both their routing rows and their
+        // #575: the four unimplemented region operations lost both their routing rows and their
         // channel arm. An operation nothing implements now answers the same way any unknown one
         // does, instead of a sentence that reads as a promise.
-        ("region.select", "Unsupported AX operation"),
         ("region.loop", "Unsupported AX operation"),
         ("region.set_name", "Unsupported AX operation"),
         ("region.move", "Unsupported AX operation"),

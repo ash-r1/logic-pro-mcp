@@ -342,6 +342,18 @@ def main():
     rc, out = _run_network(formula, 200)
     check("200 with an undownloadable manifest fails", rc == 1, f"exit {rc}: {out.strip()[:200]}")
 
+    # The url names the publishing repository. A fork asks that one, and a newer release there does
+    # not stop the fork. The hash still counts, and the publisher keeps the newest-release rule.
+    published = formula.replace("  on_macos do", '  url "https://github.com/owner/repo/releases/download/v#{version}/x.tar.gz"\n  on_macos do')
+    newer = dict(latest_tag="v9.0.0", source_version="9.0.0", source_status=200)
+    for repo, hash_, want in (("someone/repo", GOOD, 0), ("someone/repo", OTHER, 1), ("owner/repo", GOOD, 1)):
+        rc, out = _run_network(published, 200, sums=f"{hash_}  {ASSET}\n", **newer,
+                               env_extra={"GITHUB_REPOSITORY": repo})
+        check(f"run in {repo} with {'the right' if hash_ == GOOD else 'a wrong'} hash exits {want}",
+              rc == want, f"exit {rc}: {out.strip()[:200]}")
+    rc, out = _run_network(published, 404, env_extra={"GITHUB_REPOSITORY": "someone/repo"})
+    check("a fork still needs the named release", rc == 1, f"exit {rc}: {out.strip()[:200]}")
+
     if failures:
         for f in failures:
             print(f"FAIL {f}")

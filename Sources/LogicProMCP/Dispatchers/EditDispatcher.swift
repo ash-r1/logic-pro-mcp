@@ -29,6 +29,7 @@ struct EditDispatcher: OperationTraceDispatching {
         // an error to the caller: the channel returns State A only when the same region it started
         // with landed on the playhead, and anything short of that is not a move to build on.
         "move_to_playhead": .unverifiedIsError("region.move_to_playhead"),
+        "release_focus": .unverifiedIsError("edit.release_focus"),
     ]
 
     /// A bound for the parameter only: a beat the bar does not have fails the playhead's own reading.
@@ -45,7 +46,8 @@ struct EditDispatcher: OperationTraceDispatching {
             Editing actions in Logic Pro. \
             Commands: undo, redo, cut, copy, paste, delete, select_all, \
             split, join, quantize, bounce_in_place, normalize, duplicate, toggle_step_input, \
-            move_to_playhead, rename_region, create_region, write_chord, read_chords. \
+            move_to_playhead, rename_region, create_region, select_region, set_region_mute, split_at, release_focus, \
+            write_chord, read_chords. \
             Params by command: \
             split -> {} with LOGIC_PRO_MCP_MIDI_SPLIT_PROJECT set, requires Split Learn and one selected MIDI region at a whole bar in that project; \
             quantize -> { value: String } ("1/4", "1/8", "1/16", etc.); \
@@ -65,6 +67,14 @@ struct EditDispatcher: OperationTraceDispatching {
             create_region -> { track: Int (≥0), track_name: String (its current name), start_bar: Int (≥1), name?: String } makes one empty MIDI region there with Create MIDI Region \
             in the shortcut menu of a software instrument track; Logic makes it one bar long and calls it after the track unless name is given. \
             Needs stopped transport; refused when that bar already has a region; \
+            select_region -> { track: Int (≥0), start_bar?: Int, start_position?: "b.b.d.t", name?: String } (at least one of the last three) \
+            makes that one region the only selected one and returns the selection read back. Out of view works too; \
+            set_region_mute -> { track: Int (≥0), regions: [{ start_bar?, start_position?, name? }], muted: Bool } mutes or unmutes \
+            exactly those regions and reads them back; refused while the track is muted or another track is on solo; \
+            split_at -> { track: Int (≥0), positions: ["54.4.2.106", …] } cuts the track at every position. All positions are checked \
+            before the first cut; when one cut fails the answer names those done and those remaining. Needs stopped transport \
+            and leaves the playhead at the last cut and the region behind it selected; \
+            release_focus -> {} takes the keyboard focus out of a text field that holds no pending text, else refuses; \
             write_chord -> { bar: Int (≥1), beat?: Int (≥1, default 1), root: String (C, C#, Db … B), quality: major|minor|sus2|sus4|5|augmented|diminished, \
             extensions?: [String] (6, 7, maj7, 9, 11, 13, b5, #5, b9, #9, #11, b13), bass?: String, \
             replace_existing?: Bool (default false) } moves the playhead to that beat, shows the Chord Track if hidden \
@@ -113,7 +123,7 @@ struct EditDispatcher: OperationTraceDispatching {
         }
         switch command {
         case "undo", "redo", "cut", "copy", "paste", "delete", "select_all", "split", "join",
-             "bounce_in_place", "normalize", "toggle_step_input", "move_to_playhead":
+             "bounce_in_place", "normalize", "toggle_step_input", "move_to_playhead", "release_focus":
             guard let route = routedCommands[command] else {
                 return toolTextResult("Internal edit route missing for \(command)", isError: true)
             }
@@ -214,6 +224,49 @@ struct EditDispatcher: OperationTraceDispatching {
             }
             return await finalizeTrace(toolTextResultTreatingUnverifiedAsError(result), traceID: traceID)
 
+        case "select_region", "set_region_mute", "split_at":
+            guard case .int(let track)? = params["track"], track >= 0 else {
+                return toolInvalidParamsResult("\(command) requires explicit 'track' (Int ≥ 0)")
+            }
+            var request = ["track": String(track)]
+            var operation = "region.select"
+            switch command {
+            case "select_region":
+                let named = params.filter { ["start_bar", "start_position", "name"].contains($0.key) }
+                guard let region = regionSelectorsJSON([.object(named)]) else {
+                    return toolInvalidParamsResult("select_region requires \(regionSelectorRule)")
+                }
+                request["regions"] = region
+            case "set_region_mute":
+                guard case .array(let items)? = params["regions"], !items.isEmpty, let regions = regionSelectorsJSON(items) else {
+                    return toolInvalidParamsResult("set_region_mute requires 'regions', a list of objects, each with \(regionSelectorRule)")
+                }
+                guard case .bool(let muted)? = params["muted"] else {
+                    return toolInvalidParamsResult("set_region_mute requires 'muted' (literal boolean)")
+                }
+                request["regions"] = regions
+                request["muted"] = muted ? "true" : "false"
+                operation = "region.set_mute"
+            default:
+                guard case .array(let items)? = params["positions"], !items.isEmpty, items.count <= maxCuts else {
+                    return toolInvalidParamsResult("split_at requires 'positions', a list of 1 to \(maxCuts) strings like \"54.4.2.106\"")
+                }
+                var positions: [String] = []
+                for item in items {
+                    guard case .string(let text) = item, let position = RegionPosition(text), !positions.contains(position.description) else {
+                        return toolInvalidParamsResult("split_at 'positions' must be distinct strings like \"54.4.2.106\" (bar.beat.division.tick)")
+                    }
+                    positions.append(position.description)
+                }
+                request["positions"] = positions.joined(separator: ",")
+                operation = "region.split_at"
+            }
+            let traceID = await startTraceIfEnabled(command: command)
+            let result = await withWriteBoundaryArmed(traceID) { [request, operation] in
+                await router.route(operation: operation, params: request)
+            }
+            return await finalizeTrace(toolTextResultTreatingUnverifiedAsError(result), traceID: traceID)
+
         case "write_chord":
             guard let bar = intParamOrNil(params, "bar"), (1...TransportDispatcher.maxGotoBar).contains(bar) else {
                 return toolInvalidParamsResult("write_chord requires 'bar' (Int in 1..\(TransportDispatcher.maxGotoBar))")
@@ -280,6 +333,31 @@ struct EditDispatcher: OperationTraceDispatching {
         default:
             return Self.unhandledCommandResult(command, label: "edit")
         }
+    }
+
+    /// A cut takes a playhead move and some reads; more than these do not fit the command's time.
+    private static let maxCuts = 40
+    private static let regionSelectorRule = "at least one of 'start_bar' (Int ≥ 1), 'start_position' (\"54.4.2.106\") and 'name' (String), and nothing else"
+
+    /// The regions as the channel decodes them, or nil when one names nothing or reads wrong.
+    private static func regionSelectorsJSON(_ items: [Value]) -> String? {
+        var selectors: [RegionSelector] = []
+        for item in items {
+            guard case .object(let fields) = item, !fields.isEmpty else { return nil }
+            var selector = RegionSelector()
+            for (key, value) in fields {
+                switch (key, value) {
+                case ("start_bar", .int(let bar)) where bar >= 1: selector.startBar = bar
+                case ("start_position", .string(let text)):
+                    guard let position = RegionPosition(text) else { return nil }
+                    selector.start = position.description
+                case ("name", .string(let name)) where !name.isEmpty: selector.name = name
+                default: return nil
+                }
+            }
+            selectors.append(selector)
+        }
+        return (try? JSONEncoder().encode(selectors)).map { String(decoding: $0, as: UTF8.self) }
     }
 
     private static func isRegionName(_ name: String) -> Bool {

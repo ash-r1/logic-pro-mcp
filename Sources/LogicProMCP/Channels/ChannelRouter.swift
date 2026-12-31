@@ -101,7 +101,7 @@ actor ChannelRouter {
         }) { return false }
         switch operation {
         case "track.select", "track.get_tracks", "track.get_selected", "track.sort_verified",
-             "edit.undo", "edit.redo", "region.get_regions", "mixer.get_state", "mixer.bank",
+             "edit.undo", "edit.redo", "edit.release_focus", "region.get_regions", "mixer.get_state", "mixer.bank",
              "mixer.set_master_volume", "plugin.scan_presets": return false
         case "track.create_audio", "track.create_instrument", "track.create_external_midi", "track.create_drummer":
             return false
