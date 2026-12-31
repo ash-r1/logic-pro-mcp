@@ -36,7 +36,7 @@ extension AccessibilityChannel {
     ) -> ChannelResult {
         let inventory = AXHelpers.deadlineSearch {
             enumerateRegionItems(runtime: runtime.stopping(when: { AXHelpers.walkStopped }),
-                                 requiringCompleteTraversal: scope == .project, keepingOutOfView: scope == .project)
+                                 requiringCompleteTraversal: true, keepingOutOfView: scope == .project)
         }
         if AXHelpers.requestDeadlineReached {
             return .error(HonestContract.encodeStateC(error: .operationTimeout,
@@ -63,7 +63,7 @@ extension AccessibilityChannel {
             // window whose every track header is visible, so the count of region items dropped for
             // being outside the window is required too — the first version of this rule checked only
             // the headers and would have called that arrangement completely read.
-            let complete = scope == .project ? result.readsWholeTree : result.coversWholeArrangement
+            let complete = scope == .project ? result.readsWholeTree : result.coversWholePopulation
             return encodeResult(RegionInventoryPayload(
                 regions: regions,
                 complete: complete,
