@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+- `logic_edit` names regions: `select_region` selects one, `set_region_mute` mutes or unmutes several, and `split_at` cuts a track at a list of positions, all checked before the first cut. `split` selects the region behind the cut and lists the parts. `release_focus` takes the focus out of a text field that holds nothing pending.
+- `get_regions` adds `start` and `end` to the tick and `muted`. With `scope: "project"` it lists the regions scrolled out of view too, without zooming.
+- `goto_position` with `read_all_digits: true` reads the playhead to the tick, on a control bar that shows only bar and beat as well.
+- Key commands on a letter key work on a Mac with only a Japanese input method enabled and no ABC layout: they go out under the method's Roman mode. They were refused before.
+
 - `mute`, `solo` and `arm` work right after a project was opened on Logic 13. They were refused with `focus_unreadable` until something in the window had been clicked. Ran on Logic Pro 13.0 (7801) in fr-FR, macOS 27.0. Logic 13.0.1 and Logic 12.4 not run.
 
 - `arm` works without `setup_arm_key`: it posts the key that Logic has assigned to the command (Control-R as shipped, or your own), and none when there is none. On a track without an R button the refusal says so and names the usual cause, an audio device that is not connected. Ran on Logic Pro 13.0 (7801) in fr-FR, macOS 27.0. Logic 13.0.1 and Logic 12.4 not run.

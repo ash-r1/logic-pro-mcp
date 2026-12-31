@@ -6405,6 +6405,7 @@ extension AccessibilityChannel {
                     "track.stack", "track.sort_verified", "midi.import_file",
                     "edit.undo", "edit.redo", "edit.cut", "edit.copy", "edit.paste", "edit.delete",
                     "edit.select_all", "edit.split", "edit.join", "edit.duplicate", "edit.move_to_focused_track",
+                    "region.set_mute", "region.split_at",
                     "library.list", "library.scan_all", "track.set_instrument"].contains(operation)
         }
 

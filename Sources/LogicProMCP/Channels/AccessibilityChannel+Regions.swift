@@ -25,9 +25,18 @@ extension AccessibilityChannel {
     static let regionReadbackScope = "visible_arrange_area"
     static let regionReadbackLimitReason = "logic_ax_viewport_only"
 
-    static func defaultGetRegions(runtime: AXLogicProElements.Runtime = .production) -> ChannelResult {
+    /// `project` keeps the regions scrolled out of the window, which Logic leaves in the tree, so neither the
+    /// zoom nor the scroll position is touched. It is complete only when every header and region read.
+    enum RegionScope: String, CaseIterable, Sendable {
+        case visible, project
+    }
+
+    static func defaultGetRegions(
+        scope: RegionScope = .visible, runtime: AXLogicProElements.Runtime = .production
+    ) -> ChannelResult {
         let inventory = AXHelpers.deadlineSearch {
-            enumerateRegionItems(runtime: runtime.stopping(when: { AXHelpers.walkStopped }))
+            enumerateRegionItems(runtime: runtime.stopping(when: { AXHelpers.walkStopped }),
+                                 requiringCompleteTraversal: scope == .project, keepingOutOfView: scope == .project)
         }
         if AXHelpers.requestDeadlineReached {
             return .error(HonestContract.encodeStateC(error: .operationTimeout,
@@ -54,12 +63,15 @@ extension AccessibilityChannel {
             // window whose every track header is visible, so the count of region items dropped for
             // being outside the window is required too — the first version of this rule checked only
             // the headers and would have called that arrangement completely read.
-            let complete = result.coversWholeArrangement
+            let complete = scope == .project ? result.readsWholeTree : result.coversWholeArrangement
             return encodeResult(RegionInventoryPayload(
                 regions: regions,
                 complete: complete,
-                scope: complete ? "whole_arrangement" : regionReadbackScope,
-                reason: complete ? nil : regionReadbackLimitReason,
+                scope: complete ? "whole_arrangement" : scope == .project ? "project_incomplete" : regionReadbackScope,
+                reason: complete ? nil
+                    : scope == .visible ? regionReadbackLimitReason
+                    : result.trackHeadersWithStackVisibilityGaps > 0 ? "a_folded_track_stack_hides_its_regions"
+                    : "some_tracks_or_regions_did_not_read",
                 returnedCount: regions.count,
                 debug: RegionInventoryPayload.Debug(
                     layoutItems: result.layoutItemCount,
@@ -487,6 +499,7 @@ extension AccessibilityChannel {
 
             let name = AXHelpers.getDescription(item, runtime: runtime.ax) ?? ""
             let (startBar, endBar) = parseRegionBars(from: help)
+            let span = RegionPosition.span(in: help)
 
             var trackIndex = -1
             if let pos = AXHelpers.getPosition(item, runtime: runtime.ax),
@@ -516,7 +529,10 @@ extension AccessibilityChannel {
                     startBar: startBar,
                     endBar: endBar,
                     kind: kind,
-                    rawHelp: help
+                    rawHelp: help,
+                    start: span?.start.description,
+                    end: span?.end.description,
+                    muted: AXLocalePolicy.regionNameWithoutMute(name) != name
                 )
             ))
         }

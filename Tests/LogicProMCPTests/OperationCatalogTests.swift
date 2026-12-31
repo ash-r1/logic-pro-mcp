@@ -118,7 +118,7 @@ struct OperationCatalogTests {
     ]
     private static let commandParams: [OperationID: Set<String>] = [
         .transportSetTempo: ["bpm", "tempo"],
-        .transportGotoPosition: ["bar", "position"],
+        .transportGotoPosition: ["bar", "position", "read_all_digits"],
         .transportSetCycleRange: ["end", "start"],
         .mixerSetVolume: ["level_db"],
         .mixerSetPan: ["pan", "value"],
@@ -216,6 +216,10 @@ struct OperationCatalogTests {
         .editQuantize: ["grid", "value"],
         .editRenameRegion: ["current_name", "name", "replace_existing", "start_bar", "track"],
         .editCreateRegion: ["name", "start_bar", "track", "track_name"],
+        .editSelectRegion: ["name", "start_bar", "start_position", "track"],
+        .editSetRegionMute: ["muted", "regions", "track"],
+        .editSplitAt: ["positions", "track"],
+        .projectGetRegions: ["scope"],
         .editWriteChord: ["bar", "bass", "beat", "extensions", "quality", "replace_existing", "root"],
         .editDuplicate: ["scope"],
         .projectOpen: ["confirmed", "path"],
@@ -334,6 +338,13 @@ struct OperationCatalogTests {
         case .editCreateRegion:
             params["start_bar"] = .int(1)
             params["track_name"] = .string("Track \(value)")
+        case .editSelectRegion:
+            params["start_bar"] = .int(1)
+        case .editSetRegionMute:
+            params["regions"] = .array([.object(["start_bar": .int(1)])])
+            params["muted"] = .bool(true)
+        case .editSplitAt:
+            params["positions"] = .array([.string("2.1.1.1")])
         case .navigateRenameMarker, .tracksRename:
             params["name"] = .string("Selector Probe")
         case .tracksMute, .tracksSolo, .tracksArm:

@@ -38,6 +38,10 @@ actor CGEventChannel: Channel {
         /// its id does not read. The default is nil: a runtime that says nothing about layouts
         /// cannot switch, and a plain letter under a non-ASCII source is refused as before.
         let asciiCapableLayoutID: @Sendable () -> String?
+        /// The id of the ASCII-capable input source TIS offers
+        /// (`TISCopyCurrentASCIICapableKeyboardInputSource`). With no keyboard layout enabled, only an
+        /// input method, it is that method's Roman mode. The default is nil.
+        let asciiCapableSourceID: @Sendable () -> String?
         /// #1039: select the enabled input source with this id (`TISSelectInputSource`); true when
         /// TIS returned noErr. That return is not taken as the switch: the channel reads
         /// `currentInputSource` again. The default selects nothing.
@@ -97,6 +101,7 @@ actor CGEventChannel: Channel {
                 InputSourceReading(id: nil, isASCIICapable: true)
             },
             asciiCapableLayoutID: @escaping @Sendable () -> String? = { nil },
+            asciiCapableSourceID: @escaping @Sendable () -> String? = { nil },
             selectInputSource: @escaping @Sendable (String) -> Bool = { _ in false },
             layoutLetter: @escaping @Sendable (String, CGKeyCode) -> String? = { _, _ in nil },
             layoutIsEnabled: @escaping @Sendable (String) -> Bool = { _ in false },
@@ -118,6 +123,7 @@ actor CGEventChannel: Channel {
             self.observeFrontmost = observeFrontmost
             self.currentInputSource = currentInputSource
             self.asciiCapableLayoutID = asciiCapableLayoutID
+            self.asciiCapableSourceID = asciiCapableSourceID
             self.selectInputSource = selectInputSource
             self.layoutLetter = layoutLetter
             self.layoutIsEnabled = layoutIsEnabled
@@ -139,6 +145,7 @@ actor CGEventChannel: Channel {
             observeFrontmost: { ProcessUtils.keyboardOwnershipObservation() },
             currentInputSource: { CGEventChannel.readCurrentInputSource() },
             asciiCapableLayoutID: { CGEventChannel.readASCIICapableLayoutID() },
+            asciiCapableSourceID: { CGEventChannel.readASCIICapableSourceID() },
             selectInputSource: { CGEventChannel.selectEnabledInputSource(id: $0) },
             layoutLetter: { CGEventChannel.readLayoutLetter(layoutID: $0, keyCode: $1) },
             layoutIsEnabled: { CGEventChannel.isEnabledInputSource(id: $0) },
@@ -181,6 +188,15 @@ actor CGEventChannel: Channel {
     /// its id does not read. No other layout is guessed at.
     static func readASCIICapableLayoutID() -> String? {
         guard let source = TISCopyCurrentASCIICapableKeyboardLayoutInputSource()?.takeRetainedValue(),
+              let raw = TISGetInputSourceProperty(source, kTISPropertyInputSourceID) else {
+            return nil
+        }
+        return Unmanaged<CFString>.fromOpaque(raw).takeUnretainedValue() as String
+    }
+
+    /// The id of the input source, a layout or an input method's mode, that TIS offers for ASCII.
+    static func readASCIICapableSourceID() -> String? {
+        guard let source = TISCopyCurrentASCIICapableKeyboardInputSource()?.takeRetainedValue(),
               let raw = TISGetInputSourceProperty(source, kTISPropertyInputSourceID) else {
             return nil
         }

@@ -71,7 +71,7 @@ struct TransportDispatcher: OperationTraceDispatching {
 
     static let tool = Tool(
         name: "logic_transport",
-        description: "Control Logic Pro transport. Commands: play, stop, record, pause, rewind, fast_forward, rewind_continuous, fast_forward_continuous, toggle_cycle, toggle_metronome, set_tempo, goto_position, set_cycle_range, toggle_count_in, toggle_autopunch. Params: set_tempo -> { tempo: Float } (5.0-990.0); goto_position -> { bar: Int (1..43201) } or { position: String } where String is bar.beat.sub.tick (e.g. \"9.1.1.1\"), sent through Logic's Go To Position dialog, which brings Logic to the front, or HH:MM:SS:FF SMPTE (e.g. \"00:00:08:12\"), sent over the control surface (MCU) and refused without it; set_cycle_range -> { start: Int, end: Int } (UNSUPPORTED/best-effort: Logic 12.x exposes no numeric cycle-locator fields, so this fails closed with State C not_implemented and CANNOT verify a write); rewind/fast_forward move the playhead one bar and stop; rewind_continuous/fast_forward_continuous start winding (MCU Rewind/Forward buttons) that keeps going until stop; others -> {}.",
+        description: "Control Logic Pro transport. Commands: play, stop, record, pause, rewind, fast_forward, rewind_continuous, fast_forward_continuous, toggle_cycle, toggle_metronome, set_tempo, goto_position, set_cycle_range, toggle_count_in, toggle_autopunch. Params: set_tempo -> { tempo: Float } (5.0-990.0); goto_position -> { bar: Int (1..43201) } or { position: String }, with read_all_digits?: Bool to read the result to the tick, where String is bar.beat.sub.tick (e.g. \"9.1.1.1\"), sent through Logic's Go To Position dialog, which brings Logic to the front, or HH:MM:SS:FF SMPTE (e.g. \"00:00:08:12\"), sent over the control surface (MCU) and refused without it; set_cycle_range -> { start: Int, end: Int } (UNSUPPORTED/best-effort: Logic 12.x exposes no numeric cycle-locator fields, so this fails closed with State C not_implemented and CANNOT verify a write); rewind/fast_forward move the playhead one bar and stop; rewind_continuous/fast_forward_continuous start winding (MCU Rewind/Forward buttons) that keeps going until stop; others -> {}.",
         inputSchema: commandParamsToolSchema(commandDescription: "Transport command to execute")
     )
 
@@ -235,7 +235,7 @@ struct TransportDispatcher: OperationTraceDispatching {
             // v3.0.0 a legacy `time` alias was silently accepted; callers that
             // never updated their schema would silently seek to bar 1. Now the
             // tool fails closed and surfaces exactly which key was wrong.
-            let allowedKeys: Set<String> = ["bar", "position"]
+            let allowedKeys: Set<String> = ["bar", "position", "read_all_digits"]
             let unknownKeys = params.keys.filter { !allowedKeys.contains($0) }
             if !unknownKeys.isEmpty {
                 let sorted = unknownKeys.sorted().joined(separator: ", ")
@@ -243,6 +243,9 @@ struct TransportDispatcher: OperationTraceDispatching {
                     "goto_position got unknown param(s): \(sorted). Allowed: \(allowedKeys.sorted().joined(separator: ", ")). The legacy 'time' alias was removed in v3.0.0.",
                     isError: true
                 )
+            }
+            guard case .bool(let readAllDigits) = params["read_all_digits"] ?? .bool(false) else {
+                return toolInvalidParamsResult("goto_position 'read_all_digits' must be a literal boolean")
             }
             guard params["bar"] != nil || params["position"] != nil else {
                 return toolInvalidParamsResult(
@@ -268,7 +271,8 @@ struct TransportDispatcher: OperationTraceDispatching {
                     cache: cache,
                     traceID: traceID
                 )
-                return await finalizeTrace(finalized, traceID: traceID)
+                return await finalizeTrace(
+                    readAllDigits ? withAllDigits(finalized, requested: "\(bar).1.1.1", router: router) : finalized, traceID: traceID)
             }
             let time = stringParam(params, "position", default: "1.1.1.1")
             // Validate position format before routing. Accept:
@@ -286,7 +290,8 @@ struct TransportDispatcher: OperationTraceDispatching {
                 cache: cache,
                 traceID: traceID
             )
-            return await finalizeTrace(finalized, traceID: traceID)
+            return await finalizeTrace(
+                readAllDigits && !time.contains(":") ? withAllDigits(finalized, requested: time, router: router) : finalized, traceID: traceID)
 
         case "set_cycle_range":
             guard params["start"] != nil, params["end"] != nil else {
@@ -1043,6 +1048,29 @@ struct TransportDispatcher: OperationTraceDispatching {
             router: router,
             cache: cache
         )
+    }
+
+    /// Reads the division and the tick too when the control bar shows only bar and beat. State A then says that
+    /// the playhead is at the requested position, all four parts read, whoever moved it there.
+    private static func withAllDigits(_ result: CallTool.Result, requested: String, router: ChannelRouter) async -> CallTool.Result {
+        guard case .text(let text, _, _)? = result.content.first, let state = decodedJSONObject(text)?["state"] as? String,
+              state != "C" else { return result }
+        let read = await router.route(operation: "transport.read_full_position")
+        var extras = honestContractExtras(from: text)
+        guard let body = decodedJSONObject(read.message), let position = body["position"] as? String else {
+            extras["read_all_digits_failed"] = decodedJSONObject(read.message)?["hint"] ?? read.message
+            return toolTextResult(HonestContract.encodeStateB(reason: .readbackUnavailable, extras: extras), isError: true)
+        }
+        extras["display_mode_restored"] = body["display_mode_restored"] ?? NSNull()
+        extras["requested"] = requested
+        extras["observed"] = position
+        extras["observed_position_components"] = TransportPositionComponent.allCases.map(\.rawValue)
+        extras["unobserved_position_components"] = [String]()
+        extras["verified_precision"] = "bar.beat.division.tick"
+        guard position == requested else {
+            return toolTextResult(HonestContract.encodeStateB(reason: .readbackMismatch, extras: extras), isError: true)
+        }
+        return toolTextResult(HonestContract.encodeStateA(extras: extras))
     }
 
     static func gotoPositionUnchangedResult(

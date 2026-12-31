@@ -94,6 +94,10 @@ enum OperationID: String, CaseIterable, Codable, Sendable, Hashable {
     case editMoveToPlayhead = "edit.move_to_playhead"
     case editRenameRegion = "edit.rename_region"
     case editCreateRegion = "edit.create_region"
+    case editSelectRegion = "edit.select_region"
+    case editSetRegionMute = "edit.set_region_mute"
+    case editSplitAt = "edit.split_at"
+    case editReleaseFocus = "edit.release_focus"
     case editWriteChord = "edit.write_chord"
     case editReadChords = "edit.read_chords"
     case projectNew = "project.new"
@@ -379,7 +383,8 @@ enum OperationRegistry {
             "edit.undo", "edit.redo", "edit.cut", "edit.copy", "edit.paste", "edit.delete",
             "edit.select_all", "edit.split", "edit.join", "edit.quantize",
             "edit.bounce_in_place", "edit.normalize", "edit.duplicate", "edit.toggle_step_input",
-            "edit.move_to_playhead", "edit.rename_region", "edit.create_region", "edit.write_chord", "edit.read_chords",
+            "edit.move_to_playhead", "edit.rename_region", "edit.create_region",
+            "edit.select_region", "edit.set_region_mute", "edit.split_at", "edit.release_focus", "edit.write_chord", "edit.read_chords",
         ],
         ToolID.logicProject.rawValue: [
             "project.new", "project.open", "project.save", "project.save_as", "project.close",
@@ -444,7 +449,8 @@ enum OperationRegistry {
         ToolID.logicEdit.rawValue: [
             "undo", "redo", "cut", "copy", "paste", "delete", "select_all", "split", "join",
             "quantize", "bounce_in_place", "normalize", "duplicate", "toggle_step_input",
-            "move_to_playhead", "rename_region", "create_region", "write_chord", "read_chords",
+            "move_to_playhead", "rename_region", "create_region", "select_region", "set_region_mute", "split_at",
+            "release_focus", "write_chord", "read_chords",
         ],
         ToolID.logicProject.rawValue: [
             "new", "open", "save", "save_as", "close", "bounce", "is_running", "launch",
@@ -594,7 +600,7 @@ enum OperationRegistry {
         (.transportToggleCycle, "toggle_cycle", .none, .defaultInstall, []),
         (.transportToggleMetronome, "toggle_metronome", .readbackRequired, .defaultInstall, []),
         (.transportSetTempo, "set_tempo", .none, .defaultInstall, ["bpm", "tempo"]),
-        (.transportGotoPosition, "goto_position", .readbackRequired, .defaultInstall, ["bar", "position"]),
+        (.transportGotoPosition, "goto_position", .readbackRequired, .defaultInstall, ["bar", "position", "read_all_digits"]),
         (.transportSetCycleRange, "set_cycle_range", .none, .unsupported, ["end", "start"]),
         (.transportToggleCountIn, "toggle_count_in", .none, .defaultInstall, []),
         (.transportToggleAutopunch, "toggle_autopunch", .none, .defaultInstall, []),
@@ -942,6 +948,11 @@ enum OperationRegistry {
         (.editRenameRegion, "rename_region", .defaultInstall, .readbackRequired, ["track", "start_bar", "current_name", "name", "replace_existing"]),
         // #1588: an empty MIDI region through the track's shortcut menu, read back from the Tracks area.
         (.editCreateRegion, "create_region", .defaultInstall, .readbackRequired, ["track", "track_name", "start_bar", "name"]),
+        // Regions the caller names, each proved to be one region before the write and read back after it.
+        (.editSelectRegion, "select_region", .defaultInstall, .readbackRequired, ["track", "start_bar", "start_position", "name"]),
+        (.editSetRegionMute, "set_region_mute", .defaultInstall, .readbackRequired, ["track", "regions", "muted"]),
+        (.editSplitAt, "split_at", .defaultInstall, .readbackRequired, ["track", "positions"]),
+        (.editReleaseFocus, "release_focus", .defaultInstall, .readbackRequired, []),
         // #1588: one chord on the global Chord Track at a bar, read back from the Chord Track.
         (.editWriteChord, "write_chord", .defaultInstall, .readbackRequired, ["bar", "beat", "root", "quality", "extensions", "bass", "replace_existing"]),
         // Mutating only in that it shows a hidden Chord Track for the read and hides it again.
@@ -956,7 +967,7 @@ enum OperationRegistry {
             target: .none,
             verification: entry.3,
             retry: .neverAutomatic,
-            deadline: .short,
+            deadline: entry.0 == .editSplitAt ? .long : .short,   // one playhead move and one cut per position
             availability: entry.2,
             allowedParams: allowedParams(for: entry.0, commandSpecific: entry.4),
             capability: CapabilityID(rawValue: entry.0.rawValue)
@@ -971,7 +982,7 @@ enum OperationRegistry {
         (.projectIsRunning, "is_running", Mutability.readOnly, ConfirmationPolicy.none, VerificationPolicy.none, DeadlineClass.short, []),
         (.projectLaunch, "launch", Mutability.`mutating`, ConfirmationPolicy.l1, VerificationPolicy.readbackRequired, DeadlineClass.short, []),
         (.projectQuit, "quit", Mutability.`mutating`, ConfirmationPolicy.l3, VerificationPolicy.readbackRequired, DeadlineClass.medium, ["confirmed", "saving"]),
-        (.projectGetRegions, "get_regions", Mutability.readOnly, ConfirmationPolicy.none, VerificationPolicy.none, DeadlineClass.short, []),
+        (.projectGetRegions, "get_regions", Mutability.readOnly, ConfirmationPolicy.none, VerificationPolicy.none, DeadlineClass.short, ["scope"]),
         (
             .projectExportPlan,
             "export_plan",

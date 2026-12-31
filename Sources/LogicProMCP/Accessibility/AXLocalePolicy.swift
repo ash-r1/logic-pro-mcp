@@ -2444,6 +2444,20 @@ enum AXLocalePolicy {
         }
     }
 
+    /// `regionBarsPatterns` with the whole of both positions captured: a number and its unit, up to four times.
+    static func regionSpanPatterns() -> [String] {
+        regionBarsSentence.labels.compactMap { template in
+            let parts = template.components(separatedBy: "%@")
+            guard parts.count == 3 else { return nil }
+            func chunk(_ literal: String) -> String {
+                literal.split(whereSeparator: { $0.isWhitespace })
+                    .map { NSRegularExpression.escapedPattern(for: String($0)) }.joined(separator: "\\s+")
+            }
+            let position = "\\s*(\\d+\\s*[^\\d\\s.,;、，。]+(?:\\s+\\d+\\s*[^\\d\\s.,;、，。]+){0,3})"
+            return "(?i)" + chunk(parts[0]) + position + "\\s*" + chunk(parts[1]) + position
+        }
+    }
+
     // --- Cycle-locator text fields (read-only, `.contains` on AXDescription) ---
     //
     // `setCycle`'s AX path scans the transport bar for two text fields whose descriptions name
@@ -2524,6 +2538,26 @@ enum AXLocalePolicy {
         rationale: "Identifies the subdivision slider in the Playhead Position group; verbatim description match; read-only. Korean read live 2026-09-14 on Logic 12.3 (6674): the group exposes this slider ONLY while the control bar's display mode is `비트` / Beats — in the default `비트 및 프로젝트` it has two children, bar and beat."
             + " Extended on 2026-09-16 to every locale Logic ships by reading the row Apple keys this control; the strings this label already carried are each one of that row's own values, so nothing measured was dropped and nothing was typed. Checked offline by Scripts/check-labelsets-are-derived.py.",
         derivedFrom: "logic-canon://strings/Contents%2FFrameworks%2FLogic.framework%2FVersions%2FA%2FResources%2FLocalizable.strings/en/division#value"
+    )
+
+    // Logic writes a position in a sentence with the plural rows: `54 小節 4 拍 2 ディビジョン 106 ティック`.
+    static let positionBeatsUnit = LabelSet(
+        canonical: "beats",
+        variants: ["비트", "拍", "Schläge", "tiempos", "temps", "battiti", "batidas", "个节拍", "節拍"],
+        rationale: "The beats of a position in a region's help text (read 2026-12-30 on Logic 13.0.1, ja). The strings are the row's own values, copied by script. Read only through RegionPosition.",
+        derivedFrom: "logic-canon://strings/Contents%2FFrameworks%2FLogic.framework%2FVersions%2FA%2FResources%2FLocalizable.strings/en/beats#value"
+    )
+    static let positionDivisionsUnit = LabelSet(
+        canonical: "divisions",
+        variants: ["디비전", "ディビジョン", "Rasterwerte", "divisiones", "divisioni", "divisões", "个等份", "細分"],
+        rationale: "The divisions of a position in a region's help text (read 2026-12-30 on Logic 13.0.1, ja). The strings are the row's own values, copied by script. Read only through RegionPosition.",
+        derivedFrom: "logic-canon://strings/Contents%2FFrameworks%2FLogic.framework%2FVersions%2FA%2FResources%2FLocalizable.strings/en/divisions#value"
+    )
+    static let positionTicksUnit = LabelSet(
+        canonical: "ticks",
+        variants: ["틱", "ティック", "tics", "tick"],
+        rationale: "The ticks of a position in a region's help text (read 2026-12-30 on Logic 13.0.1, ja). The strings are the row's own values, copied by script. Read only through RegionPosition.",
+        derivedFrom: "logic-canon://strings/Contents%2FFrameworks%2FLogic.framework%2FVersions%2FA%2FResources%2FLocalizable.strings/en/ticks#value"
     )
 
     static let tickSliderLabel = LabelSet(
@@ -4709,6 +4743,9 @@ enum AXLocalePolicy {
         beatSliderLabel,
         subdivisionSliderLabel,
         tickSliderLabel,
+        positionBeatsUnit,
+        positionDivisionsUnit,
+        positionTicksUnit,
         keySignaturePopupLabel,
         displayModePopupLabel,
         beatsDisplayModeItem,

@@ -239,7 +239,7 @@ extension AccessibilityChannel {
         return false
     }
 
-    private static func tracksAreaHasFocus(_ group: AXUIElement, _ runtime: AXLogicProElements.Runtime) -> Bool {
+    static func tracksAreaHasFocus(_ group: AXUIElement, _ runtime: AXLogicProElements.Runtime) -> Bool {
         if case .success(let focus?) = focusedElement(runtime) { CFEqual(focus, group) } else { false }
     }
 
@@ -258,9 +258,34 @@ extension AccessibilityChannel {
         return await waitForEffect(1) { !open() }
     }
 
+    /// Logic in front, no text editor or dialog open, and the focus in the Tracks area. The Edit menu and the
+    /// key commands act on the pane with the focus, so the Tracks area gets it and must report it.
+    static func tracksAreaInFront(
+        _ operation: String, runtime: AXLogicProElements.Runtime, processRuntime: ProcessUtils.Runtime
+    ) async -> Result<(window: AXUIElement, group: AXUIElement), RegionRefusal> {
+        if let refusal = textEditorFocusedRefusal(runtime: runtime, operation: operation, sendsNoKey: true) {
+            return .failure(RegionRefusal(error: refusal.error, hint: refusal.hint, extras: refusal.extras))
+        }
+        guard !AXLogicProElements.dialogPresent(runtime: runtime) else {
+            return .failure(RegionRefusal(error: .unsupportedState, hint: "a dialog is open in Logic"))
+        }
+        guard await acquireLogicFrontmost(processRuntime: processRuntime) else {
+            return .failure(RegionRefusal(error: .logicNotFrontmost,
+                hint: "Edit commands act only with Logic in front, and it could not be brought there"))
+        }
+        let mainWindow = AXLogicProElements.mainWindow(runtime: runtime)
+        if let mainWindow { _ = AXHelpers.performAction(mainWindow, kAXRaiseAction as String, runtime: runtime.ax) }
+        guard let window = mainWindow, let group = focusTracksArea(runtime) else {
+            return .failure(RegionRefusal(error: .elementNotFound, hint: "the Tracks area could not be given the focus"))
+        }
+        return .success((window, group))
+    }
+
+    /// `selecting` makes the selection the command acts on and says whether it reads back.
     static func runRegionEdit(
         _ command: RegionEditCommand,
         move: RegionMove? = nil,
+        selecting: (() async -> Bool)? = nil,
         runtime: AXLogicProElements.Runtime = .production,
         processRuntime: ProcessUtils.Runtime = .production,
         clipboardChanges: @Sendable () -> Int = { NSPasteboard.general.changeCount },
@@ -271,25 +296,18 @@ extension AccessibilityChannel {
             .error(HonestContract.encodeStateC(error: error, hint: "\(operation) sent nothing: \(hint)",
                 extras: ["operation": operation, "write_attempted": false].merging(extras) { _, new in new }))
         }
-        if let refusal = textEditorFocusedRefusal(runtime: runtime, operation: operation, sendsNoKey: true) {
-            return refuse(refusal.error, refusal.hint, refusal.extras)
-        }
-        guard !AXLogicProElements.dialogPresent(runtime: runtime) else {
-            return refuse(.unsupportedState, "a dialog is open in Logic")
-        }
-        guard await acquireLogicFrontmost(processRuntime: processRuntime) else {
-            return refuse(.logicNotFrontmost, "Edit commands act only with Logic in front, and it could not be brought there")
-        }
-        // The Edit menu acts on the pane with the focus, so the Tracks area gets it and must report it.
-        let mainWindow = AXLogicProElements.mainWindow(runtime: runtime)
-        if let mainWindow { _ = AXHelpers.performAction(mainWindow, kAXRaiseAction as String, runtime: runtime.ax) }
-        guard let window = mainWindow, let tracksArea = focusTracksArea(runtime) else {
-            return refuse(.elementNotFound, "the Tracks area could not be given the focus")
+        let window: AXUIElement, tracksArea: AXUIElement
+        switch await tracksAreaInFront(operation, runtime: runtime, processRuntime: processRuntime) {
+        case .failure(let refusal): return refusal.result(operation)
+        case .success(let area): (window, tracksArea) = area
         }
         guard let item = command.menuItem(runtime) else {
             return refuse(.elementNotFound, "its item in Logic's Edit menu was not found")
         }
         move?.selectRegion(runtime)
+        if let selecting, await !selecting() {
+            return refuse(.selectionNotExclusive, "the region could not be made the only selected one")
+        }
         // Join read disabled right after Select All, and the press then only refreshed the menu (measured on
         // 13.0). Opening the menu does that without pressing the item.
         if menuItemShownEnabled(item, runtime: runtime) == false, await !refreshMenu(of: item, runtime) {
@@ -322,14 +340,21 @@ extension AccessibilityChannel {
             return after.map { command.landed(before: before, after: $0, on: move?.to) } == true
                 && (command != .copy || clipboardChanges() != clipboard)
         }
-        let extras: [String: Any] = [
+        var extras: [String: Any] = [
             "operation": operation, "via": "edit_menu_item", "write_attempted": true, "press_returned": pressReturned,
             "menu_item_shown_enabled": shownEnabled,
             "selected_before": before.selected.count, "regions_before": before.regions.count,
             "regions_after": after?.regions.count ?? NSNull(), "selected_after": after?.selected.count ?? NSNull(),
             "verify_source": command == .copy ? "clipboard_change_count" : "arrange_regions",
         ]
+        if landed, command == .split, let after {
+            extras.merge(await selectRightParts(before: before, after: after, runtime: runtime)) { _, new in new }
+        }
         if landed { return .success(HonestContract.encodeStateA(extras: extras)) }
+        if let after {   // what did change, for whoever has to look
+            extras["regions_gone"] = RegionScene.subtract(after.regions, from: before.regions).count
+            extras["regions_new"] = RegionScene.subtract(before.regions, from: after.regions).count
+        }
         return .success(HonestContract.encodeStateB(
             reason: after == nil ? .readbackUnavailable : .readbackMismatch,
             extras: extras.merging(["dialog_open": AXLogicProElements.dialogPresent(runtime: runtime), "safe_to_retry": false]) { _, new in new }))

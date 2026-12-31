@@ -9,16 +9,16 @@
  "coverage_values": ["measured", "derived", "identifier", "unmeasured", "retired"],
  "currency_classes": ["current", "superseded", "unknown_version", "unverified", "derived", "unmeasured", "retired"],
  "currency": {
-  "en-US": {"current": 1, "superseded": 186, "unknown_version": 0, "unverified": 0, "derived": 167, "unmeasured": 1, "retired": 1, "not_measured_on_current": 354},
-  "ko-KR": {"current": 1, "superseded": 183, "unknown_version": 0, "unverified": 0, "derived": 170, "unmeasured": 1, "retired": 1, "not_measured_on_current": 354},
-  "ja-JP": {"current": 0, "superseded": 169, "unknown_version": 0, "unverified": 0, "derived": 184, "unmeasured": 2, "retired": 1, "not_measured_on_current": 355},
-  "de-DE": {"current": 1, "superseded": 171, "unknown_version": 0, "unverified": 0, "derived": 181, "unmeasured": 2, "retired": 1, "not_measured_on_current": 354},
-  "es-ES": {"current": 0, "superseded": 172, "unknown_version": 0, "unverified": 0, "derived": 181, "unmeasured": 2, "retired": 1, "not_measured_on_current": 355},
-  "fr-FR": {"current": 0, "superseded": 167, "unknown_version": 0, "unverified": 0, "derived": 185, "unmeasured": 3, "retired": 1, "not_measured_on_current": 355},
-  "it-IT": {"current": 0, "superseded": 163, "unknown_version": 0, "unverified": 0, "derived": 182, "unmeasured": 10, "retired": 1, "not_measured_on_current": 355},
-  "pt-BR": {"current": 0, "superseded": 141, "unknown_version": 0, "unverified": 0, "derived": 205, "unmeasured": 9, "retired": 1, "not_measured_on_current": 355},
-  "zh-CN": {"current": 0, "superseded": 168, "unknown_version": 0, "unverified": 0, "derived": 185, "unmeasured": 2, "retired": 1, "not_measured_on_current": 355},
-  "zh-TW": {"current": 0, "superseded": 156, "unknown_version": 0, "unverified": 0, "derived": 187, "unmeasured": 12, "retired": 1, "not_measured_on_current": 355}
+  "en-US": {"current": 1, "superseded": 186, "unknown_version": 0, "unverified": 0, "derived": 169, "unmeasured": 2, "retired": 1, "not_measured_on_current": 357},
+  "ko-KR": {"current": 1, "superseded": 183, "unknown_version": 0, "unverified": 0, "derived": 173, "unmeasured": 1, "retired": 1, "not_measured_on_current": 357},
+  "ja-JP": {"current": 0, "superseded": 169, "unknown_version": 0, "unverified": 0, "derived": 187, "unmeasured": 2, "retired": 1, "not_measured_on_current": 358},
+  "de-DE": {"current": 1, "superseded": 171, "unknown_version": 0, "unverified": 0, "derived": 183, "unmeasured": 3, "retired": 1, "not_measured_on_current": 357},
+  "es-ES": {"current": 0, "superseded": 172, "unknown_version": 0, "unverified": 0, "derived": 182, "unmeasured": 4, "retired": 1, "not_measured_on_current": 358},
+  "fr-FR": {"current": 0, "superseded": 167, "unknown_version": 0, "unverified": 0, "derived": 186, "unmeasured": 5, "retired": 1, "not_measured_on_current": 358},
+  "it-IT": {"current": 0, "superseded": 163, "unknown_version": 0, "unverified": 0, "derived": 184, "unmeasured": 11, "retired": 1, "not_measured_on_current": 358},
+  "pt-BR": {"current": 0, "superseded": 141, "unknown_version": 0, "unverified": 0, "derived": 207, "unmeasured": 10, "retired": 1, "not_measured_on_current": 358},
+  "zh-CN": {"current": 0, "superseded": 168, "unknown_version": 0, "unverified": 0, "derived": 188, "unmeasured": 2, "retired": 1, "not_measured_on_current": 358},
+  "zh-TW": {"current": 0, "superseded": 156, "unknown_version": 0, "unverified": 0, "derived": 190, "unmeasured": 12, "retired": 1, "not_measured_on_current": 358}
  },
  "labels": {
   "allMIDITracksAsMIDIFileMenuItem": {
@@ -3885,6 +3885,14 @@
    "coverage": {"en-US": "derived", "ko-KR": "derived", "ja-JP": "derived", "de-DE": "derived", "es-ES": "derived", "fr-FR": "derived", "it-IT": "derived", "pt-BR": "derived", "zh-CN": "derived", "zh-TW": "derived"},
    "coverage_derived": {"en-US": "strings:en:ships_up_to_case:%@ beats", "ko-KR": "strings:ko:ships_up_to_case:%@개의 비트", "ja-JP": "strings:ja:ships_up_to_case:%@拍", "de-DE": "strings:de:ships_up_to_case:%@ beats", "es-ES": "strings:es:ships_up_to_case:%@ tiempos", "fr-FR": "strings:fr:ships_up_to_case:%@ temps", "it-IT": "strings:it:ships_up_to_case:%@ battiti", "pt-BR": "strings:pt:ships_up_to_case:%@ batidas", "zh-CN": "strings:zh_CN:ships_up_to_case:%@ 个节拍", "zh-TW": "strings:zh_TW:ships_up_to_case:%@ 拍"}
   },
+  "positionBeatsUnit": {
+   "canonical": "beats",
+   "variants": ["비트", "拍", "Schläge", "tiempos", "temps", "battiti", "batidas", "个节拍", "節拍"],
+   "rationale": "The beats of a position in a region's help text (read 2026-12-30 on Logic 13.0.1, ja). The strings are the row's own values, copied by script. Read only through RegionPosition.",
+   "match": "exact",
+   "coverage": {"en-US": "derived", "ko-KR": "derived", "ja-JP": "derived", "de-DE": "derived", "es-ES": "derived", "fr-FR": "derived", "it-IT": "derived", "pt-BR": "derived", "zh-CN": "derived", "zh-TW": "derived"},
+   "coverage_derived": {"en-US": "niblabels:en:ships_up_to_case:beats", "ko-KR": "niblabels:ko:ships_up_to_case:비트", "ja-JP": "niblabels:ja:ships_up_to_case:拍", "de-DE": "niblabels:de:ships_up_to_case:beats", "es-ES": "niblabels:es:ships_up_to_case:tiempos", "fr-FR": "niblabels:fr:ships_up_to_case:temps", "it-IT": "strings:it:ships_up_to_case:battiti", "pt-BR": "niblabels:pt:ships_up_to_case:batidas", "zh-CN": "strings:zh_CN:ships_up_to_case:个节拍", "zh-TW": "niblabels:zh_TW:ships_up_to_case:節拍"}
+  },
   "positionDivision": {
    "canonical": "%@ division",
    "variants": ["%@개의 디비전", "%@ディビジョン", "%@ Rasterwert", "%@ división", "%@ divisione", "%@ divisão", "%@ 个等份", "%@ 細分"],
@@ -3901,6 +3909,14 @@
    "coverage": {"en-US": "derived", "ko-KR": "derived", "ja-JP": "derived", "de-DE": "derived", "es-ES": "derived", "fr-FR": "derived", "it-IT": "derived", "pt-BR": "derived", "zh-CN": "derived", "zh-TW": "derived"},
    "coverage_derived": {"en-US": "strings:en:ships_up_to_case:%@ divisions", "ko-KR": "strings:ko:ships_up_to_case:%@개의 디비전", "ja-JP": "strings:ja:ships_up_to_case:%@ディビジョン", "de-DE": "strings:de:ships_up_to_case:%@ Rasterwerte", "es-ES": "strings:es:ships_up_to_case:%@ divisiones", "fr-FR": "strings:fr:ships_up_to_case:%@ divisions", "it-IT": "strings:it:ships_up_to_case:%@ divisioni", "pt-BR": "strings:pt:ships_up_to_case:%@ divisões", "zh-CN": "strings:zh_CN:ships_up_to_case:%@ 个等份", "zh-TW": "strings:zh_TW:ships_up_to_case:%@ 細分"}
   },
+  "positionDivisionsUnit": {
+   "canonical": "divisions",
+   "variants": ["디비전", "ディビジョン", "Rasterwerte", "divisiones", "divisioni", "divisões", "个等份", "細分"],
+   "rationale": "The divisions of a position in a region's help text (read 2026-12-30 on Logic 13.0.1, ja). The strings are the row's own values, copied by script. Read only through RegionPosition.",
+   "match": "exact",
+   "coverage": {"en-US": "unmeasured", "ko-KR": "derived", "ja-JP": "derived", "de-DE": "unmeasured", "es-ES": "unmeasured", "fr-FR": "unmeasured", "it-IT": "unmeasured", "pt-BR": "unmeasured", "zh-CN": "derived", "zh-TW": "derived"},
+   "coverage_derived": {"ko-KR": "strings:ko:ships_up_to_case:디비전", "ja-JP": "strings:ja:ships_up_to_case:ディビジョン", "zh-CN": "strings:zh_CN:ships_up_to_case:个等份", "zh-TW": "strings:zh_TW:ships_up_to_case:細分"}
+  },
   "positionTick": {
    "canonical": "%@ tick",
    "variants": ["%@번의 틱", "%@ティック", "%@ Tick", "%@ tic", "%@ 个 Tick", "%@ 個 Tick"],
@@ -3916,6 +3932,14 @@
    "match": "exact",
    "coverage": {"en-US": "derived", "ko-KR": "derived", "ja-JP": "derived", "de-DE": "derived", "es-ES": "derived", "fr-FR": "derived", "it-IT": "derived", "pt-BR": "derived", "zh-CN": "derived", "zh-TW": "derived"},
    "coverage_derived": {"en-US": "strings:en:ships_up_to_case:%@ ticks", "ko-KR": "strings:ko:ships_up_to_case:%@번의 틱", "ja-JP": "strings:ja:ships_up_to_case:%@ティック", "de-DE": "strings:de:ships_up_to_case:%@ ticks", "es-ES": "strings:es:ships_up_to_case:%@ tics", "fr-FR": "strings:fr:ships_up_to_case:%@ tics", "it-IT": "strings:it:ships_up_to_case:%@ tick", "pt-BR": "strings:pt:ships_up_to_case:%@ ticks", "zh-CN": "strings:zh_CN:ships_up_to_case:%@ 个 Tick", "zh-TW": "strings:zh_TW:ships_up_to_case:%@ 個 Tick"}
+  },
+  "positionTicksUnit": {
+   "canonical": "ticks",
+   "variants": ["틱", "ティック", "tics", "tick"],
+   "rationale": "The ticks of a position in a region's help text (read 2026-12-30 on Logic 13.0.1, ja). The strings are the row's own values, copied by script. Read only through RegionPosition.",
+   "match": "exact",
+   "coverage": {"en-US": "derived", "ko-KR": "derived", "ja-JP": "derived", "de-DE": "derived", "es-ES": "unmeasured", "fr-FR": "unmeasured", "it-IT": "derived", "pt-BR": "derived", "zh-CN": "derived", "zh-TW": "derived"},
+   "coverage_derived": {"en-US": "strings:en:ships_up_to_case:tick", "ko-KR": "strings:ko:ships_up_to_case:틱", "ja-JP": "strings:ja:ships_up_to_case:tick", "de-DE": "strings:de:ships_up_to_case:tick", "it-IT": "strings:it:ships_up_to_case:tick", "pt-BR": "strings:pt:ships_up_to_case:tick", "zh-CN": "strings:zh_CN:ships_up_to_case:tick", "zh-TW": "strings:zh_TW:ships_up_to_case:tick"}
   },
   "postFaderMenuItem": {
    "canonical": "Post Fader",

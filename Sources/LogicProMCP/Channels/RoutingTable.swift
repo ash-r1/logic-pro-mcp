@@ -316,6 +316,11 @@ extension ChannelRouter {
         "region.move_to_playhead":    [.accessibility],
         "region.rename":              [.accessibility],
         "region.create":              [.accessibility],
+        "region.select":              [.accessibility],
+        "region.set_mute":            [.accessibility],
+        "region.split_at":            [.accessibility],
+        "edit.release_focus":         [.accessibility],
+        "transport.read_full_position": [.accessibility],
         "chord.write":                [.accessibility],
         "chord.read":                 [.accessibility],
 
