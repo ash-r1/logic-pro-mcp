@@ -113,7 +113,8 @@ enum RegionMuteKey {
 extension AccessibilityChannel {
     typealias RegionEntry = (item: AXUIElement, info: RegionInfo)
 
-    struct RegionRefusal: Error {
+    /// `extras` holds only plain JSON values, set once. Swift 6.1 cannot see that through `Any`.
+    struct RegionRefusal: Error, @unchecked Sendable {
         let error: HonestContract.FailureError
         let hint: String
         var extras: [String: Any] = [:]
